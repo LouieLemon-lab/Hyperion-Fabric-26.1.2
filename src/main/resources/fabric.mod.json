@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "hyperion",
+  "version": "${version}",
+  "name": "Hyperion",
+  "description": "Adds the Hyperion sword with Wither Impact ability.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.hyperion.mod.HyperionMod"],
+    "client": ["com.hyperion.mod.HyperionClient"]
+  },
+  "mixins": [
+    "hyperion.mixins.json",
+    { "config": "hyperion.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
