@@ -40,6 +40,18 @@ public class HyperionMod implements ModInitializer {
         // The static fields above register the item and tab when this class loads.
         HyperionRecipe.register();
         ServerTickEvents.END_SERVER_TICK.register(HyperionEvents::tickFallProtection);
+        // Test flag (-Dhyperion.mixinAudit=true): apply every mixin at server start,
+        // so a mixin that no longer matches the game's code fails straight away.
+        if (Boolean.getBoolean("hyperion.mixinAudit")) {
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+                org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+                LOGGER.info("Hyperion mixin audit finished");
+            });
+        }
+        // Test flag (-Dhyperion.selfTest=true): run the teleport self-test on the test server.
+        if (Boolean.getBoolean("hyperion.selfTest")) {
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(HyperionSelfTest::run);
+        }
         LOGGER.info("Hyperion mod loaded!");
     }
 }

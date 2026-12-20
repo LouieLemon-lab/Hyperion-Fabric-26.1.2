@@ -52,9 +52,9 @@ public class HyperionClient implements ClientModInitializer {
             .append(Component.literal("RIGHT CLICK").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD)));
         tooltip.add(Component.literal("Teleport ").withStyle(ChatFormatting.GRAY)
             .append(Component.literal("10 blocks").withStyle(ChatFormatting.GREEN))
-            .append(Component.literal(" ahead of you.").withStyle(ChatFormatting.GRAY)));
+            .append(Component.literal(" ahead of you,").withStyle(ChatFormatting.GRAY)));
         // Wrapped to ~40 characters so the box is narrower and taller.
-        tooltip.add(Component.literal("Then implode dealing ").withStyle(ChatFormatting.GRAY)
+        tooltip.add(Component.literal("then implode dealing ").withStyle(ChatFormatting.GRAY)
             .append(Component.literal("a lot").withStyle(ChatFormatting.RED))
             .append(Component.literal(" of damage").withStyle(ChatFormatting.GRAY)));
         tooltip.add(Component.literal("to nearby enemies.").withStyle(ChatFormatting.GRAY));

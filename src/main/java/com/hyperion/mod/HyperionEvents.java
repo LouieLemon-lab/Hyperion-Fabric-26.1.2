@@ -32,7 +32,12 @@ import net.minecraft.world.entity.monster.skeleton.WitherSkeleton;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -210,6 +215,21 @@ public class HyperionEvents {
     }
 
     /**
+     * The hitbox Wither Impact uses for a block. Anything with a hitbox taller
+     * than half a block (stairs, top slabs, fences, walls, panes, chests...) is
+     * treated as a whole solid cube, so there's no gap in it to slip through.
+     * Low blocks (bottom slabs, carpets, snow layers) keep their real shape so
+     * you can still go over and land on them, and doors, trapdoors and ladders
+     * keep theirs so open doorways and ladder shafts still work.
+     */
+    private static VoxelShape teleportShape(BlockState state, VoxelShape collision) {
+        if (isPassable(collision) || Boolean.getBoolean("hyperion.oldRay")) return collision; // oldRay: test-only, old behaviour
+        Block block = state.getBlock();
+        if (block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof LadderBlock) return collision;
+        return Shapes.or(collision, Shapes.block());
+    }
+
+    /**
      * First block along the look vector that should stop the teleport, ignoring
      * blocks with no hitbox (grass, flowers) and low ones (carpets, snow layers,
      * bottom slabs). Null if nothing within range.
@@ -220,7 +240,7 @@ public class HyperionEvents {
             BlockState state = level.getBlockState(pos);
             VoxelShape shape = state.getCollisionShape(level, pos, context);
             if (isPassable(shape)) return null;
-            return shape.clip(eye, end, pos); // null if the ray misses the actual hitbox
+            return teleportShape(state, shape).clip(eye, end, pos); // null if the ray misses the actual hitbox
         }, context -> null);
     }
 
@@ -231,10 +251,30 @@ public class HyperionEvents {
      * hitbox or world border, or null if there is none.
      */
     private static Vec3 tryStandAt(ServerLevel level, ServerPlayer player, Vec3 feet) {
+        return tryStandAt(level, player, feet, false);
+    }
+
+    /**
+     * As above. With {@code onlyStepOnto}, the step-up may only climb onto
+     * things whose bottom is at or below your feet (carpets, slabs, stair
+     * steps), never through a block that starts above your feet, such as a
+     * ceiling or overhang you would otherwise come up through.
+     */
+    private static Vec3 tryStandAt(ServerLevel level, ServerPlayer player, Vec3 feet, boolean onlyStepOnto) {
         EntityDimensions standing = player.getDimensions(Pose.STANDING);
+        double raiseLimit = Double.POSITIVE_INFINITY; // feet must stay below this
+        if (onlyStepOnto && !Boolean.getBoolean("hyperion.oldRay")) {
+            AABB sweep = standing.makeBoundingBox(feet).expandTowards(0, MAX_STEP_UP, 0);
+            for (VoxelShape shape : level.getBlockCollisions(player, sweep)) {
+                for (AABB b : shape.toAabbs()) {
+                    if (b.intersects(sweep) && b.minY > feet.y + 1.0E-3) raiseLimit = Math.min(raiseLimit, b.minY);
+                }
+            }
+        }
         int steps = (int) Math.round(MAX_STEP_UP / STEP_UP);
         for (int i = 0; i <= steps; i++) {
             Vec3 candidate = feet.add(0, i * STEP_UP, 0);
+            if (i > 0 && candidate.y >= raiseLimit) break; // would come up through something above your feet
             AABB box = standing.makeBoundingBox(candidate);
             if (level.getWorldBorder().isWithinBounds(box) && level.noCollision(player, box)) {
                 // The 1/16 steps can leave you hovering just above a surface: settle onto it.
@@ -262,16 +302,23 @@ public class HyperionEvents {
         double eyeHeight = player.getEyeHeight();
 
         BlockHitResult hit = raycast(level, player, eye, eye.add(dir.scale(MAX_DISTANCE)));
+        double rayT = hit == null ? MAX_DISTANCE : Math.min(MAX_DISTANCE, hit.getLocation().distanceTo(eye));
+        // The ray is only a thin line: it can slip through gaps in stairs, slabs,
+        // fences and so on that your body never could. Only go as far along it as
+        // a whole player hitbox could follow.
+        double clearT = Boolean.getBoolean("hyperion.oldRay") // test-only: old thin-ray behaviour
+            ? rayT : clearDistance(level, player, eye, dir, rayT);
+        if (clearT < rayT - 1.0E-6) hit = null; // the ray's own hit is beyond where your body can get
 
         if (hit != null && hit.getDirection() == Direction.UP) {
             BlockPos pos = hit.getBlockPos();
             VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos, CollisionContext.of(player));
             Vec3 centre = new Vec3(pos.getX() + 0.5, pos.getY() + shape.max(Direction.Axis.Y), pos.getZ() + 0.5);
-            Vec3 spot = tryStandAt(level, player, centre);
+            Vec3 spot = tryStandAt(level, player, centre, true);
             if (spot != null) return spot;
         }
 
-        double maxT = hit == null ? MAX_DISTANCE : Math.min(MAX_DISTANCE, hit.getLocation().distanceTo(eye));
+        double maxT = clearT;
         int steps = (int) Math.ceil(maxT / STEP_BACK);
 
         for (int i = 0; i <= steps; i++) {
@@ -281,10 +328,76 @@ public class HyperionEvents {
             // 1) Keep the same eye line: feet sit eye-height below the ray point.
             Vec3 spot = tryStandAt(level, player, point.subtract(0, eyeHeight, 0));
             // 2) Looking down at a floor: stand on the point the ray reached.
-            if (spot == null) spot = tryStandAt(level, player, point);
+            // Only when looking downward: looking up, the ray's end is on the
+            // underside of a ceiling, and standing there (with the step-up)
+            // put you on top of the ceiling.
+            boolean lookingDown = dir.y < 0 || Boolean.getBoolean("hyperion.oldRay");
+            if (spot == null && lookingDown) spot = tryStandAt(level, player, point, true);
             if (spot != null) return spot;
         }
         return player.position();
+    }
+
+    /** Spacing of the body-fit checks along the look ray. */
+    private static final double PATH_STEP = 0.1;
+    /** How far the body may be shifted sideways around a ray point (just under half its width). */
+    private static final double[] SIDE_SHIFTS = {0.0, -0.29, 0.29};
+    /** A block top this far above a ray point still counts as floor you'd step onto. */
+    private static final double FLOOR_STEP = 0.5;
+
+    /**
+     * How far along the look ray (up to {@code maxT}) a standing player's hitbox
+     * can follow without ever having to pass through a block.
+     */
+    static double clearDistance(ServerLevel level, ServerPlayer player, Vec3 eye, Vec3 dir, double maxT) {
+        double last = 0.0;
+        int n = (int) Math.ceil(maxT / PATH_STEP);
+        for (int i = 1; i <= n; i++) {
+            double t = Math.min(maxT, i * PATH_STEP);
+            if (!bodyFitsAround(level, player, eye.add(dir.scale(t)))) return last;
+            last = t;
+        }
+        return maxT;
+    }
+
+    /**
+     * True if a standing player's hitbox could be placed somewhere around this
+     * point: shifted sideways by up to just under half its width, and at any
+     * height that keeps the point inside it. Low blocks just under the point
+     * (bottom slabs, carpets, stair steps) count as floor to stand on.
+     */
+    private static boolean bodyFitsAround(ServerLevel level, ServerPlayer player, Vec3 p) {
+        EntityDimensions dims = player.getDimensions(Pose.STANDING);
+        double h = dims.height();
+        double half = dims.width() / 2.0;
+        for (double ox : SIDE_SHIFTS) {
+            for (double oz : SIDE_SHIFTS) {
+                double cx = p.x + ox, cz = p.z + oz;
+                AABB column = new AABB(cx - half, p.y - h, cz - half, cx + half, p.y + h, cz + half);
+                if (!level.getWorldBorder().isWithinBounds(column)) continue;
+                double floor = p.y - h, ceil = p.y + h;
+                boolean blocked = false;
+                CollisionContext ctx = CollisionContext.of(player);
+                for (BlockPos pos : BlockPos.betweenClosed(
+                        Mth.floor(column.minX), Mth.floor(column.minY), Mth.floor(column.minZ),
+                        Mth.floor(column.maxX), Mth.floor(column.maxY), Mth.floor(column.maxZ))) {
+                    BlockState state = level.getBlockState(pos);
+                    VoxelShape collision = state.getCollisionShape(level, pos, ctx);
+                    if (collision.isEmpty()) continue;
+                    for (AABB local : teleportShape(state, collision).toAabbs()) {
+                        AABB b = local.move(pos.getX(), pos.getY(), pos.getZ());
+                        if (!b.intersects(column)) continue;
+                        if (b.maxY <= p.y) floor = Math.max(floor, b.maxY);
+                        else if (b.minY >= p.y) ceil = Math.min(ceil, b.minY);
+                        else if (b.maxY - p.y <= FLOOR_STEP) floor = Math.max(floor, b.maxY);
+                        else { blocked = true; break; }
+                    }
+                    if (blocked) break;
+                }
+                if (!blocked && ceil - floor >= h - 1.0E-7) return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -319,10 +432,14 @@ public class HyperionEvents {
         ServerLevel level = player.level();
         ItemStack sword = player.getMainHandItem();
 
+        // Checked before moving: were you standing on a block when you used it?
+        boolean startedOnGround = isStandingOnBlock(player);
         Vec3 dest = findTeleportDestination(level, player);
-        // Like Hypixel: unless you're looking above the horizon, you stay glued
-        // to the floor instead of being left floating in the air.
-        boolean glued = player.getXRot() >= 0.0f;
+        // Like Hypixel: if you used it while standing on the ground and aren't
+        // looking above the horizon, you stay glued to the floor instead of being
+        // left floating. In the air you just go 10 blocks along your look
+        // direction (landing on a floor only if one is within that range).
+        boolean glued = startedOnGround && player.getXRot() >= 0.0f;
         if (glued) dest = dropToGround(level, player, dest);
         double finalX = dest.x, finalY = dest.y, finalZ = dest.z;
 
