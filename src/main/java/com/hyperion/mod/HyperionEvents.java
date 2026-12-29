@@ -49,6 +49,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class HyperionEvents {
@@ -400,6 +401,9 @@ public class HyperionEvents {
         return false;
     }
 
+    /** What the teleport keeps from before it: the camera direction only, no speed in any direction. */
+    static final Set<Relative> TELEPORT_KEEPS = EnumSet.of(Relative.X_ROT, Relative.Y_ROT);
+
     /** The furthest the ground glue may lower you (the most the search leaves you floating is about 1.6). */
     private static final double GLUE_MAX_DROP = 2.0;
 
@@ -473,12 +477,9 @@ public class HyperionEvents {
 
         // A mount would drag you back to its own position, so get off it first.
         if (player.isPassenger()) player.stopRiding();
-        // Teleport with your up/down speed reset to zero (sideways momentum and
-        // camera kept). The plain teleportTo keeps your old falling speed, so
-        // chained teleports in the air made you drop faster and faster.
-        player.teleportTo(level, finalX, finalY, finalZ,
-            EnumSet.of(Relative.X_ROT, Relative.Y_ROT, Relative.DELTA_X, Relative.DELTA_Z),
-            0.0f, 0.0f, true);
+        // Teleport with all your momentum cancelled and only the camera kept, so
+        // walking, sprinting or falling never changes how far you end up going.
+        player.teleportTo(level, finalX, finalY, finalZ, TELEPORT_KEEPS, 0.0f, 0.0f, true);
         // No fall damage from here until you next land on a block.
         player.resetFallDistance();
         NO_FALL.put(player.getUUID(), level.getGameTime());

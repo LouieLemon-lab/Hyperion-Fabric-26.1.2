@@ -219,10 +219,22 @@ final class HyperionSelfTest {
         check(Math.abs(d.y - (Y0 + 30)) < 0.3, "mid-air looking down -> " + fmt(d));
 
         testGlue(level, player);
+        testMomentum();
 
         HyperionMod.LOGGER.info("Hyperion self-test: {} passed, {} failed", passed, failed);
         for (int i = 0; i < Math.min(15, failures.size()); i++) HyperionMod.LOGGER.info("  FAIL {}", failures.get(i));
         HyperionMod.LOGGER.info("Hyperion self-test finished");
+    }
+
+    /** What the client works out on arrival: no leftover speed, exact spot, same camera. */
+    private static void testMomentum() {
+        for (Vec3 speed : List.of(Vec3.ZERO, new Vec3(0.28, 0, 0), new Vec3(-0.2, 0, 0.1), new Vec3(0.3, -2, -0.3))) {
+            var before = new net.minecraft.world.entity.PositionMoveRotation(new Vec3(1, 2, 3), speed, 37f, -12f);
+            var change = new net.minecraft.world.entity.PositionMoveRotation(new Vec3(11, 2, 3), Vec3.ZERO, 0f, 0f);
+            var after = net.minecraft.world.entity.PositionMoveRotation.calculateAbsolute(before, change, HyperionEvents.TELEPORT_KEEPS);
+            check(after.deltaMovement().lengthSqr() == 0 && after.position().equals(new Vec3(11, 2, 3))
+                && after.yRot() == 37f && after.xRot() == -12f, "momentum " + speed + " -> " + after);
+        }
     }
 
     /** The ground glue: keeps you on a nearby floor, but never drags you down to a far one or through a liquid. */

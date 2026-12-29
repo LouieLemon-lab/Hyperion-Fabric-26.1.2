@@ -8,7 +8,7 @@ A Fabric mod for Minecraft **26.1.2** that adds the Hyperion sword from Hypixel 
 
 - **Teleport:** you teleport up to 10 blocks in the direction you're looking, and looking down at a block lands you in the middle of its top face.
 - **No clipping:** you only go as far as your whole body could follow, so you can't slip through gaps in stairs, slabs, fences, walls or panes, or come up through a ceiling. Blocks taller than half a block count as solid; carpets, bottom slabs and snow layers can still be crossed and landed on, and doors, trapdoors and ladders keep their real shape so open doorways still work.
-- **Staying grounded:** if you use it while standing on the ground and aren't looking above the horizon, you stay on the ground, as long as there is floor less than 2 blocks below where you land. It never pulls you down off a ledge, or through water or lava. In the air you just go 10 blocks the way you're looking. Each teleport resets your falling speed.
+- **Staying grounded:** if you use it while standing on the ground and aren't looking above the horizon, you stay on the ground, as long as there is floor less than 2 blocks below where you land. It never pulls you down off a ledge, or through water or lava. In the air you just go 10 blocks the way you're looking. Each teleport cancels your momentum, so walking, sprinting or falling doesn't change how far you go.
 - **Ender pearls:** while you hold the sword, your own thrown pearl can't hit you, so teleporting into its path doesn't pull you to it.
 - **No false build-limit message:** using it quickly while looking at blocks no longer shows "Build limit is 319 blocks".
 - **Implosion:** hits every mob within 8 blocks of where you land, if it's no more than 4 blocks above or below you.
