@@ -218,9 +218,69 @@ final class HyperionSelfTest {
         d = aim(level, player, 0.5, Y0 + 40, 0.5, 0, 90);
         check(Math.abs(d.y - (Y0 + 30)) < 0.3, "mid-air looking down -> " + fmt(d));
 
+        testGlue(level, player);
+
         HyperionMod.LOGGER.info("Hyperion self-test: {} passed, {} failed", passed, failed);
         for (int i = 0; i < Math.min(15, failures.size()); i++) HyperionMod.LOGGER.info("  FAIL {}", failures.get(i));
         HyperionMod.LOGGER.info("Hyperion self-test finished");
+    }
+
+    /** The ground glue: keeps you on a nearby floor, but never drags you down to a far one or through a liquid. */
+    private static void testGlue(ServerLevel level, FakePlayer player) {
+        double top = Y0 + 1;
+        // Flat floor: always ends exactly on it, never floating.
+        buildRoom(level, false, b -> {});
+        for (float pitch = 0; pitch <= 60; pitch += 1) {
+            Vec3 d = aimFinal(level, player, 0.5, top, 0.5, pitch);
+            check(Math.abs(d.y - top) < 1.0E-6, "glue flat floor pitch " + pitch + " -> " + fmt(d));
+        }
+
+        // Mid-air over a floor at various heights: goes forward, not down to the floor.
+        for (double height : new double[]{0.5, 1, 1.5, 2, 3, 5, 9}) {
+            Vec3 d = aimFinal(level, player, 0.5, top + height, 0.5, 0);
+            check(d.x > 10 && Math.abs(d.y - (top + height)) < 0.07, "mid-air " + height + " above floor -> " + fmt(d));
+        }
+
+        // One block down at the far end: still glued onto the lower floor.
+        buildRoom(level, false, b -> {
+            for (int x = 6; x <= 16; x++)
+                for (int z = -12; z <= 12; z++) {
+                    b.accept(new Object[]{new BlockPos(x, Y0, z), Blocks.AIR.defaultBlockState()});
+                    b.accept(new Object[]{new BlockPos(x, Y0 - 1, z), Blocks.STONE.defaultBlockState()});
+                }
+        });
+        Vec3 step = aimFinal(level, player, 0.5, top, 0.5, 0);
+        check(step.x > 10 && Math.abs(step.y - Y0) < 1.0E-6, "glue one block down -> " + fmt(step));
+
+        // Off a ledge into the air, and out over water and lava, standing on the
+        // edge or already in the air: never taken down to the bottom.
+        for (BlockState fill : List.of(Blocks.AIR.defaultBlockState(), Blocks.WATER.defaultBlockState(), Blocks.LAVA.defaultBlockState())) {
+            for (int depth : new int[]{1, 2, 3, 8}) {
+                if (fill.isAir() && depth < 3) continue; // shallow empty drops are meant to glue
+                buildRoom(level, false, b -> {
+                    for (int x = 3; x <= 16; x++)
+                        for (int z = -12; z <= 12; z++) {
+                            for (int y = Y0 - depth + 1; y <= Y0; y++) b.accept(new Object[]{new BlockPos(x, y, z), fill});
+                            b.accept(new Object[]{new BlockPos(x, Y0 - depth, z), Blocks.STONE.defaultBlockState()});
+                        }
+                });
+                String name = fill.getBlock() + " depth " + depth;
+                Vec3 d = aimFinal(level, player, 0.5, top, 0.5, 0);
+                check(d.x > 10 && Math.abs(d.y - top) < 0.07, "off the edge over " + name + " -> " + fmt(d));
+                d = aimFinal(level, player, 0.5, top + 3, 0.5, 0);
+                check(d.x > 10 && Math.abs(d.y - (top + 3)) < 0.07, "mid-air over " + name + " -> " + fmt(d));
+                if (depth == 8) {
+                    d = aimFinal(level, player, 4.5, Y0 - 2, 0.5, 0);
+                    check(d.x > 14 && Math.abs(d.y - (Y0 - 2)) < 0.07, "floating inside " + name + " -> " + fmt(d));
+                }
+            }
+        }
+    }
+
+    private static Vec3 aimFinal(ServerLevel level, FakePlayer player, double x, double y, double z, float pitch) {
+        player.snapTo(x, y, z, -90f, pitch);
+        player.setYHeadRot(-90f);
+        return HyperionEvents.findFinalDestination(level, player);
     }
 
     private static Vec3 aim(ServerLevel level, FakePlayer player, double x, double y, double z, float yawFromEast, float pitch) {

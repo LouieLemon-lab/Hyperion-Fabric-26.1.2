@@ -400,16 +400,40 @@ public class HyperionEvents {
         return false;
     }
 
+    /** The furthest the ground glue may lower you (the most the search leaves you floating is about 1.6). */
+    private static final double GLUE_MAX_DROP = 2.0;
+
     /**
-     * Moves a standing spot straight down onto the first surface below it.
-     * If there's nothing below (the void), the spot is returned unchanged.
+     * Where Wither Impact actually puts the player.
+     *
+     * Like Hypixel: if you use it while standing on the ground and aren't
+     * looking above the horizon, you stay glued to the floor instead of being
+     * left floating just above it. In the air you just go 10 blocks along your
+     * look direction.
      */
-    private static Vec3 dropToGround(ServerLevel level, ServerPlayer player, Vec3 feet) {
-        double maxDrop = feet.y - level.getMinY();
-        if (maxDrop <= 0) return feet;
-        Vec3 landed = snapDown(level, player, feet, maxDrop);
-        // Fell the whole way without touching anything: void below, leave the spot alone.
-        return landed.y <= level.getMinY() + 1.0E-7 ? feet : landed;
+    static Vec3 findFinalDestination(ServerLevel level, ServerPlayer player) {
+        // Checked before moving: were you standing on a block when you used it?
+        boolean glued = isStandingOnBlock(player) && player.getXRot() >= 0.0f;
+        Vec3 dest = findTeleportDestination(level, player);
+        return glued ? settleOnGround(level, player, dest) : dest;
+    }
+
+    /**
+     * Moves a standing spot down onto the ground just below it. Left unchanged
+     * if the ground is further than GLUE_MAX_DROP (you teleported off a ledge),
+     * or if there's water or lava in between: you must never be pulled down to
+     * a far-off floor or to the bottom of a lake.
+     */
+    private static Vec3 settleOnGround(ServerLevel level, ServerPlayer player, Vec3 feet) {
+        Vec3 landed = snapDown(level, player, feet, GLUE_MAX_DROP);
+        double drop = feet.y - landed.y;
+        if (drop >= GLUE_MAX_DROP - 1.0E-7) return feet; // no ground close enough
+        if (drop > 1.0E-3) {
+            AABB path = player.getDimensions(Pose.STANDING).makeBoundingBox(landed);
+            path = new AABB(path.minX, landed.y, path.minZ, path.maxX, feet.y, path.maxZ).deflate(1.0E-4);
+            if (level.containsAnyLiquid(path)) return feet;
+        }
+        return landed;
     }
 
     /**
@@ -432,15 +456,7 @@ public class HyperionEvents {
         ServerLevel level = player.level();
         ItemStack sword = player.getMainHandItem();
 
-        // Checked before moving: were you standing on a block when you used it?
-        boolean startedOnGround = isStandingOnBlock(player);
-        Vec3 dest = findTeleportDestination(level, player);
-        // Like Hypixel: if you used it while standing on the ground and aren't
-        // looking above the horizon, you stay glued to the floor instead of being
-        // left floating. In the air you just go 10 blocks along your look
-        // direction (landing on a floor only if one is within that range).
-        boolean glued = startedOnGround && player.getXRot() >= 0.0f;
-        if (glued) dest = dropToGround(level, player, dest);
+        Vec3 dest = findFinalDestination(level, player);
         double finalX = dest.x, finalY = dest.y, finalZ = dest.z;
 
         // Wither Shield: 8 absorption hearts and light regen for 5 seconds, nothing else.
