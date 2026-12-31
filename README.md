@@ -32,7 +32,7 @@ A Fabric mod for Minecraft **26.1.2** that adds the Hyperion sword from Hypixel 
 ## Recipe
 
 ```
-Eye of Ender      Dragon Egg     Eye of Ender
+Eye of Ender      Dragon Head    Eye of Ender
 Ender Pearl       Nether Star    Ender Pearl
 Netherite Ingot   Breeze Rod     Netherite Ingot
 ```
