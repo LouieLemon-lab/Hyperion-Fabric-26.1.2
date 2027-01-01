@@ -18,6 +18,9 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 
 public class HyperionItem extends Item {
+    /** Added to the player's base 4 attacks per second, so 1.6 per second. */
+    public static final double ATTACK_SPEED_MODIFIER = -2.4;
+
     public HyperionItem(Properties properties) {
         super(properties
             // Netherite sword mining/weapon rules. Damage/speed are replaced just below.
@@ -38,7 +41,7 @@ public class HyperionItem extends Item {
                 new AttributeModifier(BASE_ATTACK_DAMAGE_ID, HyperionEvents.MELEE_DAMAGE - 1.0, AttributeModifier.Operation.ADD_VALUE),
                 EquipmentSlotGroup.MAINHAND)
             .add(Attributes.ATTACK_SPEED,
-                new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4, AttributeModifier.Operation.ADD_VALUE),
+                new AttributeModifier(BASE_ATTACK_SPEED_ID, ATTACK_SPEED_MODIFIER, AttributeModifier.Operation.ADD_VALUE),
                 EquipmentSlotGroup.MAINHAND)
             .build();
     }

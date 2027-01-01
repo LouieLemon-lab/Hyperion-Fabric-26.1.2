@@ -220,10 +220,34 @@ final class HyperionSelfTest {
 
         testGlue(level, player);
         testMomentum();
+        testRange(level, player);
 
         HyperionMod.LOGGER.info("Hyperion self-test: {} passed, {} failed", passed, failed);
         for (int i = 0; i < Math.min(15, failures.size()); i++) HyperionMod.LOGGER.info("  FAIL {}", failures.get(i));
         HyperionMod.LOGGER.info("Hyperion self-test finished");
+    }
+
+    /** Fires the real ability with cows placed around the landing spot and checks which get hurt. */
+    private static void testRange(ServerLevel level, FakePlayer player) {
+        buildRoom(level, false, b -> {});
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
+            net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse("hyperion:hyperion"))));
+        // {sideways, up, should be hit}
+        double[][] spots = {{0, 2, 1}, {0, 6, 1}, {0, 7.9, 1}, {0, 8.1, 0}, {0, -6, 1}, {0, -7.9, 1}, {0, -8.1, 0},
+            {7.9, 0, 1}, {8.1, 0, 0}, {7.9, 7.9, 1}, {7.9, -7.9, 1}, {5, 8.1, 0}};
+        for (double[] s : spots) {
+            Vec3 dest = aimFinal(level, player, 0.5, Y0 + 20, 0.5, 0);
+            var cow = (net.minecraft.world.entity.LivingEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                .getValue(net.minecraft.resources.Identifier.parse("minecraft:cow")).create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            cow.setPos(dest.x, dest.y + s[1], dest.z + s[0]);
+            level.addFreshEntity(cow);
+            float before = cow.getHealth();
+            HyperionEvents.doWitherImpact(player);
+            boolean hit = cow.getHealth() < before;
+            check(hit == (s[2] == 1), "range: cow " + s[0] + " sideways, " + s[1] + " up, hit=" + hit);
+            cow.discard();
+        }
+        HyperionMod.LOGGER.info("  range spots tested: {}", spots.length);
     }
 
     /** What the client works out on arrival: no leftover speed, exact spot, same camera. */

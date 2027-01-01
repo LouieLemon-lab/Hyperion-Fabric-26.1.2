@@ -11,7 +11,7 @@ A Fabric mod for Minecraft **26.1.2** that adds the Hyperion sword from Hypixel 
 - **Staying grounded:** if you use it while standing on the ground and aren't looking above the horizon, you stay on the ground, as long as there is floor less than 2 blocks below where you land. It never pulls you down off a ledge, or through water or lava. In the air you just go 10 blocks the way you're looking. Each teleport cancels your momentum, so walking, sprinting or falling doesn't change how far you go.
 - **Ender pearls:** while you hold the sword, your own thrown pearl can't hit you, so teleporting into its path doesn't pull you to it.
 - **No false build-limit message:** using it quickly while looking at blocks no longer shows "Build limit is 319 blocks".
-- **Implosion:** hits every mob within 8 blocks of where you land, if it's no more than 4 blocks above or below you.
+- **Implosion:** hits every mob within 8 blocks of where you land, and up to 8 blocks above or below you.
   - **Damage:** 7 base, with no knockback.
   - **Aggro:** hostile and neutral mobs that get hit target you.
 - **Wither Shield:** gives you 8 absorption hearts and Regeneration I for 5 seconds. A purple ring appears in front of you and the zombie-villager cure sound plays. It can only be re-applied once the previous shield runs out.
@@ -27,7 +27,7 @@ A Fabric mod for Minecraft **26.1.2** that adds the Hyperion sword from Hypixel 
 - **Enchantments:** it only accepts vanilla sword enchantments. They also boost Wither Impact:
   - **Sharpness:** +6% Wither Impact damage per level.
   - **Smite and Bane of Arthropods:** +20% per level against their mob types.
-- **No arm swing:** right-clicking doesn't swing your arm or make the sword dip.
+- **Steady in your hand:** right-clicking doesn't swing your arm or make the sword dip, and when you switch to it, it comes up once, timed to its attack speed.
 
 ## Recipe
 

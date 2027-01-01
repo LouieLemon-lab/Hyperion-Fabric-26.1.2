@@ -139,8 +139,8 @@ public class HyperionEvents {
 
     /** Wither Impact hits mobs within this many blocks around you... */
     private static final double HIT_RADIUS = 8.0;
-    /** ...and no more than this many blocks above or below your feet. */
-    private static final double HIT_HEIGHT = 4.0;
+    /** ...and the same distance above and below your feet. */
+    private static final double HIT_HEIGHT = HIT_RADIUS;
     private static final int RING_POINTS = 24;
     private static final double RING_DROP = 0.1;
 
@@ -515,8 +515,8 @@ public class HyperionEvents {
         float smiteBonus = ABILITY_BASE_DAMAGE * smite * TYPE_BONUS_PER_LEVEL;
         float baneBonus = ABILITY_BASE_DAMAGE * bane * TYPE_BONUS_PER_LEVEL;
 
-        // Hits everything within 8 blocks around you (a circle), but only mobs
-        // no more than 4 blocks above or below your feet.
+        // Hits everything within 8 blocks around you (a circle) and up to
+        // 8 blocks above or below your feet.
         AABB box = new AABB(finalX - HIT_RADIUS, finalY - HIT_HEIGHT - 3, finalZ - HIT_RADIUS,
                             finalX + HIT_RADIUS, finalY + HIT_HEIGHT + 1, finalZ + HIT_RADIUS);
         for (Entity entity : level.getEntities(player, box)) {
