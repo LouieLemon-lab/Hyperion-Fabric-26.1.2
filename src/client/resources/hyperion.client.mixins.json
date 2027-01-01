@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "ItemInHandRendererMixin",
-    "CreativeModeInventoryScreenMixin"
+    "CreativeModeInventoryScreenMixin",
+    "ClientTextTooltipAccessor",
+    "GuiGraphicsExtractorMixin"
   ],
   "injectors": {
     "defaultRequire": 1
