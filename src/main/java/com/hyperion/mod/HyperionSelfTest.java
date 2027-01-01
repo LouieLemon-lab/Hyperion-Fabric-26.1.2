@@ -221,10 +221,27 @@ final class HyperionSelfTest {
         testGlue(level, player);
         testMomentum();
         testRange(level, player);
+        testCreativeTab(level);
 
         HyperionMod.LOGGER.info("Hyperion self-test: {} passed, {} failed", passed, failed);
         for (int i = 0; i < Math.min(15, failures.size()); i++) HyperionMod.LOGGER.info("  FAIL {}", failures.get(i));
         HyperionMod.LOGGER.info("Hyperion self-test finished");
+    }
+
+    /** The sword sits in the last slot of the Combat tab, is searchable, and has no page of its own. */
+    private static void testCreativeTab(ServerLevel level) {
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), false, level.registryAccess());
+        var registry = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB;
+        check(registry.keySet().stream().noneMatch(id -> id.getNamespace().equals("hyperion")), "creative: no own page");
+        List<String> combat = new ArrayList<>();
+        registry.getValue(net.minecraft.resources.Identifier.parse("minecraft:combat")).getDisplayItems()
+            .forEach(s -> combat.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString()));
+        int at = combat.indexOf("hyperion:hyperion");
+        check(at > 0 && at == combat.size() - 1, "creative: last slot, at " + at + " of " + combat.size());
+        check(combat.lastIndexOf("hyperion:hyperion") == at, "creative: only once");
+        check(net.minecraft.world.item.CreativeModeTabs.searchTab().getDisplayItems().stream()
+            .anyMatch(s -> s.getItem() instanceof HyperionItem), "creative: searchable");
+        HyperionMod.LOGGER.info("  creative tab: slot {} of {} in Combat", at + 1, combat.size());
     }
 
     /** Fires the real ability with cows placed around the landing spot and checks which get hurt. */

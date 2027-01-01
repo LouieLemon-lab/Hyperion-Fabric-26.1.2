@@ -2,16 +2,16 @@ package com.hyperion.mod;
 
 import com.mojang.logging.LogUtils;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 public class HyperionMod implements ModInitializer {
@@ -26,18 +26,14 @@ public class HyperionMod implements ModInitializer {
         HYPERION_KEY,
         new HyperionItem(new Item.Properties().setId(HYPERION_KEY)));
 
-    public static final CreativeModeTab HYPERION_TAB = Registry.register(
-        BuiltInRegistries.CREATIVE_MODE_TAB,
-        Identifier.fromNamespaceAndPath(MOD_ID, "hyperion_tab"),
-        CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
-            .title(Component.literal("Hyperion"))
-            .icon(() -> new ItemStack(HYPERION_ITEM))
-            .displayItems((params, output) -> output.accept(new ItemStack(HYPERION_ITEM)))
-            .build());
-
     @Override
     public void onInitialize() {
-        // The static fields above register the item and tab when this class loads.
+        // The static field above registers the item when this class loads.
+        // Creative inventory: the last slot of the Combat tab (own late phase = after other mods' items).
+        Identifier last = Identifier.fromNamespaceAndPath(MOD_ID, "last");
+        var combatTab = CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT);
+        combatTab.addPhaseOrdering(Event.DEFAULT_PHASE, last);
+        combatTab.register(last, output -> output.accept(HYPERION_ITEM));
         HyperionRecipe.register();
         ServerTickEvents.END_SERVER_TICK.register(HyperionEvents::tickFallProtection);
         // Test flag (-Dhyperion.mixinAudit=true): apply every mixin at server start,
