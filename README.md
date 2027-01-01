@@ -2,8 +2,6 @@
 
 A Fabric mod for Minecraft **26.1.2** that adds the Hyperion sword from Hypixel SkyBlock, with its **Wither Impact** ability.
 
-**Status: beta.**
-
 ## Wither Impact (right click)
 
 - **Teleport:** you teleport up to 10 blocks in the direction you're looking, and looking down at a block lands you in the middle of its top face.
