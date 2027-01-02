@@ -25,7 +25,7 @@ public class HyperionClient implements ClientModInitializer {
     private static void buildTooltip(ItemStack stack, List<Component> tooltip) {
         tooltip.clear();
 
-        tooltip.add(stack.getHoverName());
+        tooltip.add(stack.getStyledHoverName());
         // Damage stats straight under the name, like the original.
         tooltip.add(Component.literal("Damage: ").withStyle(ChatFormatting.GRAY)
             .append(Component.literal("+" + formatDamage(HyperionEvents.MELEE_DAMAGE)).withStyle(ChatFormatting.RED)));

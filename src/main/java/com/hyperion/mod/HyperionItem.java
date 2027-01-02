@@ -1,9 +1,7 @@
 package com.hyperion.mod;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Unit;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -13,6 +11,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
@@ -27,6 +26,8 @@ public class HyperionItem extends Item {
             .sword(ToolMaterial.NETHERITE, 3.0f, -2.4f)
             // Unbreakable: never takes damage and shows no durability bar.
             .component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+            // Pink name. From the rarity, not the name itself, so anvils show plain "Hyperion".
+            .rarity(Rarity.EPIC)
             .attributes(attributes())
             .enchantable(22));
     }
@@ -44,11 +45,6 @@ public class HyperionItem extends Item {
                 new AttributeModifier(BASE_ATTACK_SPEED_ID, ATTACK_SPEED_MODIFIER, AttributeModifier.Operation.ADD_VALUE),
                 EquipmentSlotGroup.MAINHAND)
             .build();
-    }
-
-    @Override
-    public Component getName(ItemStack stack) {
-        return Component.literal("Hyperion").withStyle(ChatFormatting.LIGHT_PURPLE);
     }
 
     @Override
