@@ -222,10 +222,22 @@ final class HyperionSelfTest {
         testMomentum();
         testRange(level, player);
         testCreativeTab(level);
+        testAdvancement(level);
 
         HyperionMod.LOGGER.info("Hyperion self-test: {} passed, {} failed", passed, failed);
         for (int i = 0; i < Math.min(15, failures.size()); i++) HyperionMod.LOGGER.info("  FAIL {}", failures.get(i));
         HyperionMod.LOGGER.info("Hyperion self-test finished");
+    }
+
+    /** The purple advancement loads, hangs under an existing one, and is a challenge. */
+    private static void testAdvancement(ServerLevel level) {
+        var advancements = level.getServer().getAdvancements();
+        var holder = advancements.get(net.minecraft.resources.Identifier.parse("hyperion:obtain_hyperion"));
+        check(holder != null, "advancement: loaded");
+        if (holder == null) return;
+        check(holder.value().display().orElseThrow().getType() == net.minecraft.advancements.AdvancementType.CHALLENGE, "advancement: purple");
+        check(holder.value().parent().map(advancements::get).isPresent(), "advancement: parent exists");
+        HyperionMod.LOGGER.info("  advancement {} loaded", holder.id());
     }
 
     /** The sword sits in the last slot of the Combat tab, is searchable, and has no page of its own. */

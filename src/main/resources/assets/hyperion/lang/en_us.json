@@ -1,3 +1,5 @@
 {
-  "item.hyperion.hyperion": "Hyperion"
+  "item.hyperion.hyperion": "Hyperion",
+  "advancements.hyperion.obtain_hyperion.title": "The Hyperion",
+  "advancements.hyperion.obtain_hyperion.description": "Obtain the Hyperion"
 }

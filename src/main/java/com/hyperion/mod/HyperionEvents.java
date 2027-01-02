@@ -134,14 +134,14 @@ public class HyperionEvents {
     }
 
     private static final double RING_DISTANCE = 0.75;
-    // Radius 0.8 blocks (the size you picked).
-    private static final double RING_RADIUS = 0.8;
+    private static final int RING_POINTS = 20;
+    // Was 24 particles at 0.8 blocks; scaled down with the count so the gaps between them stay the same.
+    private static final double RING_RADIUS = 0.8 * RING_POINTS / 24;
 
     /** Wither Impact hits mobs within this many blocks around you... */
     private static final double HIT_RADIUS = 8.0;
     /** ...and the same distance above and below your feet. */
     private static final double HIT_HEIGHT = HIT_RADIUS;
-    private static final int RING_POINTS = 24;
     private static final double RING_DROP = 0.1;
 
     /**

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:nether/summon_wither",
+  "criteria": {
+    "hyperion": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "hyperion:hyperion"
+          }
+        ]
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "hyperion:hyperion"
+    },
+    "title": {
+      "translate": "advancements.hyperion.obtain_hyperion.title"
+    },
+    "description": {
+      "translate": "advancements.hyperion.obtain_hyperion.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "hyperion"
+    ]
+  ]
+}

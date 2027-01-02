@@ -37,6 +37,8 @@ Netherite Ingot   Breeze Rod     Netherite Ingot
 
 The recipe unlocks, with the vanilla toast, as soon as you pick up any of its ingredients.
 
+Getting the sword for the first time completes a purple challenge advancement, "The Hyperion".
+
 ## Install
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) 0.20.1 or newer for Minecraft 26.1.2.
