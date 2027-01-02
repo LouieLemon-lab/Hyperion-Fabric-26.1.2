@@ -37,7 +37,7 @@ Netherite Ingot   Breeze Rod     Netherite Ingot
 
 The recipe unlocks, with the vanilla toast, as soon as you pick up any of its ingredients.
 
-Getting the sword for the first time completes a purple challenge advancement, "The Hyperion".
+Getting the sword for the first time completes a purple challenge advancement, "But I haven't even beaten Floor 7 yet!"
 
 ## Install
 
